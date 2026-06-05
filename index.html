@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT361 - Module 8 Quiz: DOM</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      min-height: 100vh;
+      padding: 30px 15px;
+      color: #fff;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      color: #00d4ff;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #aad4e0;
+      font-size: 0.95rem;
+    }
+
+    .progress-bar-container {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      height: 10px;
+      margin-bottom: 25px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #00d4ff, #0072ff);
+      border-radius: 10px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    .question-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(10px);
+      transition: border 0.3s;
+    }
+
+    .question-card.correct { border-color: #00e676; }
+    .question-card.wrong   { border-color: #ff5252; }
+
+    .question-number {
+      font-size: 0.78rem;
+      color: #00d4ff;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .question-text {
+      font-size: 1.05rem;
+      line-height: 1.7;
+      margin-bottom: 20px;
+      color: #eef6ff;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option {
+      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 0.97rem;
+      color: #dce9f5;
+      text-align: right;
+      transition: all 0.2s;
+    }
+
+    .option:hover:not(.disabled) {
+      background: rgba(0, 212, 255, 0.15);
+      border-color: #00d4ff;
+    }
+
+    .option.selected  { background: rgba(0,114,255,0.25); border-color: #0072ff; }
+    .option.correct   { background: rgba(0,230,118,0.2);  border-color: #00e676; color: #00e676; }
+    .option.wrong     { background: rgba(255,82,82,0.2);   border-color: #ff5252; color: #ff5252; }
+    .option.reveal    { background: rgba(0,230,118,0.12);  border-color: #00e676; color: #00e676; }
+    .option.disabled  { cursor: default; }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .feedback.show { display: block; }
+    .feedback.correct-fb { background: rgba(0,230,118,0.12); border: 1px solid #00e676; color: #b9f6ca; }
+    .feedback.wrong-fb   { background: rgba(255,82,82,0.12);  border: 1px solid #ff5252; color: #ffcdd2; }
+
+    .submit-btn {
+      display: block;
+      margin: 10px 0 0 auto;
+      background: linear-gradient(90deg, #0072ff, #00d4ff);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 24px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .submit-btn:hover { opacity: 0.85; }
+    .submit-btn:disabled { opacity: 0.4; cursor: default; }
+
+    #result-section {
+      display: none;
+      text-align: center;
+      background: rgba(255,255,255,0.07);
+      border-radius: 20px;
+      padding: 40px 30px;
+      margin-top: 20px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    #result-section h2 { font-size: 1.6rem; color: #00d4ff; margin-bottom: 15px; }
+
+    .score-circle {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0072ff, #00d4ff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 0 30px rgba(0,212,255,0.4);
+    }
+
+    .score-circle span:first-child { font-size: 2.2rem; font-weight: bold; }
+    .score-circle span:last-child  { font-size: 0.85rem; opacity: 0.85; }
+
+    .grade { font-size: 1.15rem; margin-bottom: 20px; color: #cce; }
+
+    #retry-btn {
+      background: linear-gradient(90deg, #0072ff, #00d4ff);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 35px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    #retry-btn:hover { opacity: 0.85; }
+
+    #finish-btn {
+      display: block;
+      margin: 30px auto 0;
+      background: linear-gradient(90deg, #00b09b, #96c93d);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 40px;
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+
+    #finish-btn:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>IT361 – Web Technologies</h1>
+    <p>Module 8 Quiz: Document Object Model (DOM)</p>
+  </header>
+
+  <div class="progress-bar-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div id="quiz-container"></div>
+
+  <button id="finish-btn" onclick="showResult()">عرض النتيجة النهائية</button>
+
+  <div id="result-section">
+    <h2>🎓 نتيجتك النهائية</h2>
+    <div class="score-circle">
+      <span id="score-text">0/20</span>
+      <span id="percent-text">0%</span>
+    </div>
+    <p class="grade" id="grade-text"></p>
+    <button id="retry-btn" onclick="retryQuiz()">🔄 إعادة المحاولة</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "ما الاختصار الكامل لـ DOM؟",
+    options: ["Document Object Model", "Data Output Method", "Dynamic Object Management", "Document Oriented Markup"],
+    answer: 0,
+    explain: "DOM تعني Document Object Model وهو نموذج كائنات المستند."
+  },
+  {
+    q: "ما الغرض الرئيسي من DOM؟",
+    options: ["تصميم صفحات الويب بصرياً", "الوصول إلى محتويات المستند والتعامل معها", "إنشاء قواعد بيانات", "تسريع تحميل الصفحات"],
+    answer: 1,
+    explain: "DOM يوفر طريقة للوصول إلى محتويات المستند والتلاعب بها."
+  },
+  {
+    q: "كيف يمثل DOM بنية المستند؟",
+    options: ["كقائمة مرتبة", "كشبكة Grid", "كشجرة (Tree)", "كجدول Table"],
+    answer: 2,
+    explain: "DOM يوفر خريطة منظمة على شكل شجرة للمستند."
+  },
+  {
+    q: "ما الذي يُترجمه DOM ليفهمه JavaScript؟",
+    options: ["CSS", "الصور", "Markup (HTML)", "قواعد البيانات"],
+    answer: 2,
+    explain: "DOM يترجم الـ markup إلى صيغة يستطيع JavaScript فهمها."
+  },
+  {
+    q: "ما اسم العقدة التي لا تملك أب (parent) في شجرة DOM؟",
+    options: ["Child Node", "Sibling Node", "Root Node", "Leaf Node"],
+    answer: 2,
+    explain: "عقدة html في شجرة DOM تُسمى root node لأنها لا تملك parent."
+  },
+  {
+    q: "كم عدد الآباء (parents) التي يمكن أن تملكها العقدة الواحدة في DOM؟",
+    options: ["لا حد لها", "اثنان فقط", "واحد فقط", "ثلاثة كحد أقصى"],
+    answer: 2,
+    explain: "يمكن للعقدة أن تملك أبناء متعددين، لكن أباً واحداً فقط."
+  },
+  {
+    q: "كيف تُسمى العقد التي تشترك في نفس الأب؟",
+    options: ["Children", "Ancestors", "Siblings", "Cousins"],
+    answer: 2,
+    explain: "العقد التي تشترك في نفس الأب تُسمى Siblings (أشقاء)."
+  },
+  {
+    q: "ما الكائن الذي يمثل الصفحة نفسها في DOM؟",
+    options: ["window", "body", "document", "html"],
+    answer: 2,
+    explain: "كائن document في DOM يُعرِّف الصفحة بأكملها."
+  },
+  {
+    q: "أي دالة تُستخدم للوصول إلى عناصر بواسطة اسم الوسم (tag name)؟",
+    options: ["getElementById()", "getElementsByClassName()", "getElementsByTagName()", "querySelector()"],
+    answer: 2,
+    explain: "getElementsByTagName() تُرجع كل العناصر التي تحمل اسم الوسم المحدد."
+  },
+  {
+    q: "ماذا تُرجع الدالة getElementsByTagName()؟",
+    options: ["عنصراً واحداً", "قيمة نصية", "مجموعة (collection) أو nodeList", "كائن JSON"],
+    answer: 2,
+    explain: "تُرجع الدالة مجموعة collection أو nodeList تحتوي على كل العناصر المطابقة."
+  },
+  {
+    q: "أي دالة تُستخدم للوصول إلى عنصر محدد عبر قيمة الـ id؟",
+    options: ["getElementByTagName()", "getElementById()", "getElementByClass()", "findElement()"],
+    answer: 1,
+    explain: "getElementById() تُستخدم للوصول إلى عنصر محدد باستخدام قيمة الـ id."
+  },
+  {
+    q: "ما الكود الصحيح للوصول إلى عنصر id='lead-photo'؟",
+    options: [
+      "document.getElement('lead-photo');",
+      "document.findById('lead-photo');",
+      "document.getElementById('lead-photo');",
+      "document.selectId('lead-photo');"
+    ],
+    answer: 2,
+    explain: "الصيغة الصحيحة هي document.getElementById('lead-photo');"
+  },
+  {
+    q: "أي دالة تُستخدم للوصول إلى العناصر عن طريق قيمة الـ class؟",
+    options: ["getElementById()", "getElementsByTagName()", "getElementsByClassName()", "getClass()"],
+    answer: 2,
+    explain: "getElementsByClassName() تُستخدم للوصول إلى العناصر عبر قيمة الـ class."
+  },
+  {
+    q: "ما استخدام الدالة setAttribute()؟",
+    options: ["حذف عنصر من الصفحة", "إضافة style للعنصر فقط", "تعديل قيمة خاصية (attribute) لعنصر", "إنشاء عنصر جديد"],
+    answer: 2,
+    explain: "setAttribute() تتيح تعديل قيمة أي attribute لعنصر في DOM."
+  },
+  {
+    q: "ما استخدام خاصية innerHTML؟",
+    options: ["تعديل CSS فقط", "الوصول إلى النص والـ markup داخل عنصر وتغييره", "حذف العنصر", "إضافة event listener"],
+    answer: 1,
+    explain: "innerHTML طريقة بسيطة للوصول إلى النص والـ markup داخل عنصر وتغييره."
+  },
+  {
+    q: "ما التغيير الذي يحدث لأسماء خصائص CSS المركبة (hyphenated) عند استخدامها في JavaScript؟",
+    options: ["تبقى كما هي", "تُكتب بالأحرف الكبيرة كلها", "تتحول إلى camelCase", "تُفصل بشرطة سفلية"],
+    answer: 2,
+    explain: "في JavaScript والـ DOM، أسماء الخصائص المركبة في CSS تتحول إلى camelCase."
+  },
+  {
+    q: "ما الدالة التي تُنشئ عقدة DOM جديدة بدون إضافتها للصفحة؟",
+    options: ["createTextNode()", "appendChild()", "createElement()", "insertBefore()"],
+    answer: 2,
+    explain: "createElement() تُنشئ عقدة DOM جديدة لكنها لا تضيفها للصفحة تلقائياً."
+  },
+  {
+    q: "ما الدالة التي تُضيف عقدة ابن بعد كل الأبناء الموجودين؟",
+    options: ["insertBefore()", "createElement()", "replaceChild()", "appendChild()"],
+    answer: 3,
+    explain: "appendChild() تُضيف عقدة ابن بعد كل الأبناء الموجودين."
+  },
+  {
+    q: "ما وظيفة الدالة removeChild()؟",
+    options: ["تُنشئ عنصراً جديداً", "تُعيد ترتيب الأبناء", "تحذف عقدة أو فرعاً من شجرة المستند", "تُضيف عقدة قبل عقدة أخرى"],
+    answer: 2,
+    explain: "removeChild() تحذف عقدة أو فرعاً كاملاً من شجرة المستند."
+  },
+  {
+    q: "ما وظيفة الدالة addEventListener()؟",
+    options: ["إضافة عنصر جديد للصفحة", "ربط دالة معالج حدث بعنصر محدد", "الوصول إلى أب العنصر", "إنشاء نص جديد"],
+    answer: 1,
+    explain: "addEventListener() تربط دالة معالج حدث (event handler) بعنصر محدد."
+  }
+];
+
+let userAnswers = new Array(questions.length).fill(null);
+let submitted  = new Array(questions.length).fill(false);
+
+function buildQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = 'card-' + i;
+
+    const num  = `<div class="question-number">سؤال ${i + 1} من ${questions.length}</div>`;
+    const text = `<div class="question-text">${q.q}</div>`;
+
+    const opts = q.options.map((o, j) =>
+      `<div class="option" id="opt-${i}-${j}" onclick="selectOption(${i},${j})">${o}</div>`
+    ).join('');
+
+    const fb  = `<div class="feedback" id="fb-${i}"></div>`;
+    const btn = `<button class="submit-btn" id="btn-${i}" onclick="submitAnswer(${i})">تأكيد الإجابة</button>`;
+
+    card.innerHTML = num + text + `<div class="options">${opts}</div>` + fb + btn;
+    container.appendChild(card);
+  });
+  updateProgress();
+}
+
+function selectOption(qi, oi) {
+  if (submitted[qi]) return;
+  userAnswers[qi] = oi;
+  document.querySelectorAll(`[id^="opt-${qi}-"]`).forEach(el => el.classList.remove('selected'));
+  document.getElementById(`opt-${qi}-${oi}`).classList.add('selected');
+}
+
+function submitAnswer(qi) {
+  if (submitted[qi] || userAnswers[qi] === null) return;
+  submitted[qi] = true;
+
+  const q    = questions[qi];
+  const sel  = userAnswers[qi];
+  const card = document.getElementById('card-' + qi);
+  const fb   = document.getElementById('fb-' + qi);
+  const btn  = document.getElementById('btn-' + qi);
+
+  document.querySelectorAll(`[id^="opt-${qi}-"]`).forEach(el => el.classList.add('disabled'));
+
+  if (sel === q.answer) {
+    document.getElementById(`opt-${qi}-${sel}`).classList.add('correct');
+    card.classList.add('correct');
+    fb.className = 'feedback show correct-fb';
+    fb.innerHTML = '✅ إجابة صحيحة! ' + q.explain;
+  } else {
+    document.getElementById(`opt-${qi}-${sel}`).classList.add('wrong');
+    document.getElementById(`opt-${qi}-${q.answer}`).classList.add('reveal');
+    card.classList.add('wrong');
+    fb.className = 'feedback show wrong-fb';
+    fb.innerHTML = '❌ إجابة خاطئة. ' + q.explain;
+  }
+
+  btn.disabled = true;
+  updateProgress();
+}
+
+function updateProgress() {
+  const done = submitted.filter(Boolean).length;
+  document.getElementById('progressBar').style.width = (done / questions.length * 100) + '%';
+}
+
+function showResult() {
+  const score = questions.reduce((acc, q, i) => acc + (userAnswers[i] === q.answer ? 1 : 0), 0);
+  const pct   = Math.round(score / questions.length * 100);
+
+  document.getElementById('score-text').textContent   = `${score}/${questions.length}`;
+  document.getElementById('percent-text').textContent = `${pct}%`;
+
+  let grade = '';
+  if      (pct >= 90) grade = '🏆 ممتاز! أداء رائع';
+  else if (pct >= 75) grade = '👍 جيد جداً';
+  else if (pct >= 60) grade = '📘 جيد، استمر في المراجعة';
+  else                grade = '📖 تحتاج مراجعة الموديول مرة أخرى';
+
+  document.getElementById('grade-text').textContent = grade;
+  document.getElementById('result-section').style.display = 'block';
+  document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function retryQuiz() {
+  userAnswers = new Array(questions.length).fill(null);
+  submitted   = new Array(questions.length).fill(false);
+  document.getElementById('result-section').style.display = 'none';
+  buildQuiz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
